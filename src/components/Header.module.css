@@ -1,0 +1,48 @@
+.header {
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 16px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.logo {
+  font-family: var(--font-serif);
+  font-size: var(--fs-2xl);
+  color: var(--text-primary);
+  font-weight: 400;
+  letter-spacing: -0.5px;
+}
+
+.createBtn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--text-primary);
+  color: #fff;
+  font-family: var(--font-sans);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  padding: 8px 18px;
+  border-radius: 8px;
+  transition: opacity 0.15s ease;
+}
+
+.createBtn:hover {
+  opacity: 0.82;
+}
+
+.plus {
+  font-size: 18px;
+  line-height: 1;
+  font-weight: 400;
+}
