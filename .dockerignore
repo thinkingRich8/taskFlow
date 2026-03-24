@@ -1,0 +1,14 @@
+# Go backend
+backend/vendor/
+backend/*.exe
+backend/taskflow
+backend/uploads/
+
+# Frontend
+node_modules/
+dist/
+
+# Misc
+.env
+*.log
+.DS_Store

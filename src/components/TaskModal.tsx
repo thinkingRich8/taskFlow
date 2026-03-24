@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import type { Task, Priority, Status } from '../types'
 import type { ModalMode } from '../App'
 import styles from './TaskModal.module.css'
+import { uploadImageBase64, uploadImageFile } from '../api'
 
 interface TaskModalProps {
   mode: ModalMode
-  onSave: (data: Omit<Task, 'id' | 'createdAt'>, id?: string) => void
+  onSave: (data: Omit<Task, 'id' | 'createdAt' | 'updatedAt'>, id?: string) => void
   onClose: () => void
 }
 
@@ -21,6 +22,8 @@ const STATUSES: { value: Status; label: string }[] = [
   { value: 'done', label: '已完成' },
 ]
 
+const SUGGESTED_TAGS = ['bug', '需求']
+
 export function TaskModal({ mode, onSave, onClose }: TaskModalProps) {
   const editing = mode.type === 'edit' ? mode.task : null
   const defaultStatus = mode.type === 'create' ? (mode.defaultStatus ?? 'todo') : (editing?.status ?? 'todo')
@@ -31,8 +34,13 @@ export function TaskModal({ mode, onSave, onClose }: TaskModalProps) {
   const [status, setStatus] = useState<Status>(defaultStatus)
   const [tags, setTags] = useState<string[]>(editing?.tags ?? [])
   const [tagInput, setTagInput] = useState('')
+  const [images, setImages] = useState<string[]>(editing?.images ?? [])
+  const [uploading, setUploading] = useState(false)
+  const [uploadError, setUploadError] = useState<string>('')
+  const [dragging, setDragging] = useState(false)
 
   const titleRef = useRef<HTMLInputElement>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     titleRef.current?.focus()
@@ -49,17 +57,77 @@ export function TaskModal({ mode, onSave, onClose }: TaskModalProps) {
     }
   }
 
+  async function uploadFiles(files: FileList | File[]) {
+    const fileArray = Array.from(files)
+    if (fileArray.length === 0) return
+
+    setUploading(true)
+    setUploadError('')
+    try {
+      const uploaded = await Promise.all(fileArray.map(f => uploadImageFile(f)))
+      setImages(prev => [...prev, ...uploaded])
+    } catch (e) {
+      setUploadError(e instanceof Error ? e.message : '上传失败')
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  async function handlePaste(e: React.ClipboardEvent<HTMLDivElement>) {
+    const items = e.clipboardData?.items
+    if (!items) return
+
+    for (const item of Array.from(items)) {
+      if (item.type.startsWith('image/')) {
+        e.preventDefault()
+        const file = item.getAsFile()
+        if (file) {
+          await uploadFiles([file])
+          return
+        }
+      }
+    }
+
+    const text = e.clipboardData?.getData('text/plain')
+    if (text.startsWith('data:image/')) {
+      e.preventDefault()
+      setUploading(true)
+      try {
+        const { url } = await uploadImageBase64(text)
+        setImages(prev => [...prev, url])
+      } catch (err) {
+        setUploadError(err instanceof Error ? err.message : '上传失败')
+      } finally {
+        setUploading(false)
+      }
+    }
+  }
+
+  function handleDrop(e: React.DragEvent<HTMLDivElement>) {
+    e.preventDefault()
+    setDragging(false)
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      uploadFiles(e.dataTransfer.files)
+    }
+  }
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!title.trim()) return
     onSave(
-      { title: title.trim(), description: description.trim(), priority, status, tags },
+      { title: title.trim(), description: description.trim(), priority, status, tags, images },
       editing?.id
     )
   }
 
   function handleBackdropClick(e: React.MouseEvent) {
     if (e.target === e.currentTarget) onClose()
+  }
+
+  function addTag(tag: string) {
+    if (!tags.includes(tag)) {
+      setTags(prev => [...prev, tag])
+    }
   }
 
   return (
@@ -92,6 +160,60 @@ export function TaskModal({ mode, onSave, onClose }: TaskModalProps) {
               onChange={e => setDescription(e.target.value)}
               rows={3}
             />
+          </div>
+
+          <div className={styles.field}>
+            <label className={styles.label}>图片（粘贴 / 拖拽 / 选择文件）</label>
+            <div
+              className={`${styles.uploadBox} ${dragging ? styles.uploadBoxDragging : ''}`}
+              onPaste={handlePaste}
+              onDragOver={(e) => {
+                e.preventDefault()
+                setDragging(true)
+              }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={handleDrop}
+            >
+              <div className={styles.uploadActions}>
+                <button
+                  type="button"
+                  className={styles.uploadBtn}
+                  onClick={() => fileRef.current?.click()}
+                  disabled={uploading}
+                >
+                  {uploading ? '上传中...' : '选择文件'}
+                </button>
+                <span className={styles.uploadHint}>可直接粘贴截图或拖拽图片到这里</span>
+              </div>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*"
+                multiple
+                style={{ display: 'none' }}
+                onChange={(e) => {
+                  if (e.target.files) uploadFiles(e.target.files)
+                  e.currentTarget.value = ''
+                }}
+              />
+              {uploadError && <div className={styles.uploadError}>{uploadError}</div>}
+              {images.length > 0 && (
+                <div className={styles.imageGrid}>
+                  {images.map((url, idx) => (
+                    <div key={`${url}_${idx}`} className={styles.imageItem}>
+                      <img src={url} alt="任务图片" className={styles.imagePreview} />
+                      <button
+                        type="button"
+                        className={styles.imageRemove}
+                        onClick={() => setImages(prev => prev.filter((_, i) => i !== idx))}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
           <div className={styles.row}>
@@ -129,6 +251,18 @@ export function TaskModal({ mode, onSave, onClose }: TaskModalProps) {
 
           <div className={styles.field}>
             <label className={styles.label}>标签（回车添加）</label>
+            <div className={styles.suggestedTags}>
+              {SUGGESTED_TAGS.map(tag => (
+                <button
+                  key={tag}
+                  type="button"
+                  className={`${styles.suggestTagBtn} ${tags.includes(tag) ? styles.suggestTagBtnActive : ''}`}
+                  onClick={() => addTag(tag)}
+                >
+                  {tag}
+                </button>
+              ))}
+            </div>
             <div className={styles.tagBox}>
               {tags.map(tag => (
                 <span key={tag} className={styles.tag}>
@@ -148,7 +282,7 @@ export function TaskModal({ mode, onSave, onClose }: TaskModalProps) {
 
           <div className={styles.formFooter}>
             <button type="button" className={styles.cancelBtn} onClick={onClose}>取消</button>
-            <button type="submit" className={styles.submitBtn} disabled={!title.trim()}>
+            <button type="submit" className={styles.submitBtn} disabled={!title.trim() || uploading}>
               {editing ? '保存修改' : '创建事项'}
             </button>
           </div>

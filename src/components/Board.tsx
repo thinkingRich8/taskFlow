@@ -25,9 +25,10 @@ interface BoardProps {
   onDelete: (id: string) => void
   onStatusChange: (id: string, status: Status) => void
   onCreateInColumn: (status: Status) => void
+  onView: (task: Task) => void
 }
 
-export function Board({ tasks, onEdit, onDelete, onStatusChange, onCreateInColumn }: BoardProps) {
+export function Board({ tasks, onEdit, onDelete, onStatusChange, onCreateInColumn, onView }: BoardProps) {
   const [activeId, setActiveId] = useState<string | null>(null)
 
   const sensors = useSensors(
@@ -73,6 +74,7 @@ export function Board({ tasks, onEdit, onDelete, onStatusChange, onCreateInColum
               onDelete={onDelete}
               onStatusChange={onStatusChange}
               onCreateTask={() => onCreateInColumn(col.id)}
+              onView={onView}
             />
           ))}
         </div>

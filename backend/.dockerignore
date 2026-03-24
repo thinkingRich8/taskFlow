@@ -1,0 +1,7 @@
+vendor/
+taskflow
+uploads/
+*.exe
+*.log
+tests/
+.git

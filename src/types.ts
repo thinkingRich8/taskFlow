@@ -8,5 +8,7 @@ export interface Task {
   priority: Priority
   status: Status
   tags: string[]
+  images: string[]
   createdAt: string
+  updatedAt: string
 }

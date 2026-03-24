@@ -17,9 +17,10 @@ interface ColumnProps {
   onDelete: (id: string) => void
   onStatusChange: (id: string, status: Status) => void
   onCreateTask: () => void
+  onView: (task: Task) => void
 }
 
-export function Column({ column, tasks, animationDelay, onEdit, onDelete, onStatusChange, onCreateTask }: ColumnProps) {
+export function Column({ column, tasks, animationDelay, onEdit, onDelete, onStatusChange, onCreateTask, onView }: ColumnProps) {
   const { setNodeRef, isOver } = useDroppable({ id: column.id })
   const meta = STATUS_META[column.id]
 
@@ -57,6 +58,7 @@ export function Column({ column, tasks, animationDelay, onEdit, onDelete, onStat
               onEdit={onEdit}
               onDelete={onDelete}
               onStatusChange={onStatusChange}
+              onView={onView}
             />
           ))
         )}

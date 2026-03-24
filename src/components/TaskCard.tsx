@@ -33,10 +33,11 @@ interface TaskCardProps {
   onEdit: (task: Task) => void
   onDelete: (id: string) => void
   onStatusChange: (id: string, status: Status) => void
+  onView?: (task: Task) => void
   isDragging?: boolean
 }
 
-export function TaskCard({ task, onEdit, onDelete, onStatusChange, isDragging }: TaskCardProps) {
+export function TaskCard({ task, onEdit, onDelete, onStatusChange, onView, isDragging }: TaskCardProps) {
   const [confirming, setConfirming] = useState(false)
 
   const { attributes, listeners, setNodeRef, transform } = useDraggable({ id: task.id })
@@ -73,7 +74,7 @@ export function TaskCard({ task, onEdit, onDelete, onStatusChange, isDragging }:
       {/* Priority bar */}
       <div className={styles.priorityBar} style={{ background: priorityVar }} />
 
-      <div className={styles.body} {...listeners}>
+      <div className={styles.body} {...listeners} onClick={() => onView?.(task)}>
         <div className={styles.topRow}>
           <span
             className={styles.priorityBadge}
@@ -88,6 +89,17 @@ export function TaskCard({ task, onEdit, onDelete, onStatusChange, isDragging }:
 
         {task.description && (
           <p className={styles.desc}>{task.description}</p>
+        )}
+
+        {task.images?.length > 0 && (
+          <div className={styles.images}>
+            {task.images.slice(0, 3).map((url, idx) => (
+              <img key={`${url}_${idx}`} src={url} alt="任务图片" className={styles.imageThumb} />
+            ))}
+            {task.images.length > 3 && (
+              <span className={styles.moreImages}>+{task.images.length - 3}</span>
+            )}
+          </div>
         )}
 
         {task.tags.length > 0 && (

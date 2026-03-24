@@ -77,6 +77,26 @@
   overflow: hidden;
 }
 
+.images {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.imageThumb {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+}
+
+.moreImages {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
 .tags {
   display: flex;
   flex-wrap: wrap;
